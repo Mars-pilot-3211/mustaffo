@@ -1,0 +1,2347 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Pizza Empire 3D — Tycoon</title>
+  <style>
+    :root {
+      --bg: #1b1615;
+      --panel: #261f1e;
+      --panel-soft: #312826;
+      --border: #4a3a35;
+      --gold: #f6c445;
+      --gold-dark: #c99212;
+      --green: #2ecc71;
+      --red: #e74c3c;
+      --accent: #e85d3f;
+      --text: #fbf6ef;
+      --muted: #b8aba1;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      user-select: none;
+    }
+
+    .app {
+      display: flex;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* ============ CHAP: 3D O'YIN MAYDONI ============ */
+    .stage {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+      background: linear-gradient(180deg, #6ec3f4 0%, #a8e0ff 55%, #6ab359 100%);
+      overflow: hidden;
+    }
+
+    canvas#gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    /* Yuqori statistika paneli */
+    .hud-top {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .stats-card {
+      pointer-events: auto;
+      background: rgba(24, 19, 18, 0.88);
+      border: 2px solid var(--gold);
+      border-radius: 14px;
+      padding: 10px 14px;
+      min-width: 215px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4);
+      backdrop-filter: blur(8px);
+    }
+
+    .brand {
+      font-weight: 900;
+      font-size: 14px;
+      letter-spacing: 0.6px;
+      color: var(--gold);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .brand-badge {
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 6px;
+      background: linear-gradient(135deg, #ff7b54, #f6c445);
+      color: #211508;
+      font-weight: 900;
+    }
+
+    .money {
+      font-size: 28px;
+      font-weight: 900;
+      color: #63ff95;
+      line-height: 1.15;
+      margin-top: 2px;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+    }
+
+    .sub-stats {
+      margin-top: 4px;
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .sub-stats strong {
+      color: var(--text);
+    }
+
+    .mult-pill {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(246, 196, 69, 0.16);
+      border: 1px solid rgba(246, 196, 69, 0.6);
+      color: var(--gold);
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .top-actions {
+      display: flex;
+      gap: 8px;
+      pointer-events: auto;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .icon-btn {
+      background: rgba(24, 19, 18, 0.88);
+      border: 2px solid var(--border);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 8px 11px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.32);
+      backdrop-filter: blur(6px);
+      transition: transform 0.12s, border-color 0.15s;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--gold);
+      transform: translateY(-1px);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* Pastki boshqaruv yordamchisi va toast */
+    .hint-pill {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      background: rgba(24, 19, 18, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #f0e6db;
+      font-size: 12px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      pointer-events: none;
+      backdrop-filter: blur(6px);
+    }
+
+    .toast {
+      position: absolute;
+      top: 16px;
+      left: 50%;
+      transform: translate(-50%, -90px);
+      background: rgba(28, 24, 24, 0.95);
+      border: 2px solid var(--gold);
+      color: var(--text);
+      padding: 9px 18px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 800;
+      white-space: nowrap;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+      opacity: 0;
+      transition: transform 0.28s cubic-bezier(.22, 1.35, .36, 1), opacity 0.22s ease;
+      z-index: 25;
+    }
+
+    .toast.show {
+      transform: translate(-50%, 0);
+      opacity: 1;
+    }
+
+    .toast.success { border-color: var(--green); color: #b8ffd2; }
+    .toast.error   { border-color: var(--red);   color: #ffc2bc; }
+    .toast.gold    { border-color: var(--gold);  color: #ffe896; }
+
+    /* ============ O'NG: UPGRADE VA REYTING PANELI ============ */
+    .sidebar {
+      width: 340px;
+      height: 100%;
+      background: var(--panel);
+      border-left: 3px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      z-index: 15;
+    }
+
+    .tabs {
+      display: flex;
+      padding: 10px 10px 0;
+      gap: 6px;
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 9px 10px;
+      border: none;
+      border-radius: 10px 10px 0 0;
+      background: #1c1716;
+      color: var(--muted);
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: 0.15s;
+    }
+
+    .tab-btn.active {
+      background: var(--panel-soft);
+      color: var(--gold);
+      border-bottom-color: var(--gold);
+    }
+
+    .progress-wrap {
+      padding: 10px 12px;
+      background: var(--panel-soft);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .progress-bar {
+      position: relative;
+      height: 18px;
+      background: #171211;
+      border-radius: 9px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #27ae60, #2ecc71);
+      transition: width 0.25s ease;
+    }
+
+    .progress-fill.done {
+      background: linear-gradient(90deg, #e3a718, #ffe169);
+    }
+
+    .progress-text {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 900;
+      color: #fff;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+    }
+
+    .rebirth-btn {
+      margin-top: 8px;
+      width: 100%;
+      padding: 10px;
+      border: none;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 900;
+      background: #3d3331;
+      color: #9f938b;
+      cursor: not-allowed;
+      transition: transform 0.12s, box-shadow 0.2s;
+    }
+
+    .rebirth-btn.ready {
+      background: linear-gradient(135deg, #f6c445, #ff9f1c);
+      color: #261a08;
+      cursor: pointer;
+      box-shadow: 0 0 18px rgba(246, 196, 69, 0.55);
+      animation: pulseGlow 1.3s infinite alternate;
+    }
+
+    @keyframes pulseGlow {
+      from { transform: scale(1); }
+      to { transform: scale(1.025); }
+    }
+
+    .panel-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px 12px 18px;
+    }
+
+    .panel-body::-webkit-scrollbar {
+      width: 7px;
+    }
+
+    .panel-body::-webkit-scrollbar-thumb {
+      background: #4e3f3a;
+      border-radius: 4px;
+    }
+
+    .cat-title {
+      font-size: 11px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--gold);
+      margin: 10px 2px 6px;
+    }
+
+    .cat-title:first-child {
+      margin-top: 2px;
+    }
+
+    .upgrade-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 10px;
+      margin-bottom: 7px;
+      border-radius: 11px;
+      background: var(--panel-soft);
+      border: 1.5px solid var(--border);
+      transition: border-color 0.15s, background 0.15s, transform 0.1s;
+    }
+
+    .upgrade-item.can-buy {
+      border-color: rgba(46, 204, 113, 0.75);
+      background: rgba(46, 204, 113, 0.08);
+      cursor: pointer;
+    }
+
+    .upgrade-item.can-buy:hover {
+      transform: translateX(-2px);
+      background: rgba(46, 204, 113, 0.15);
+    }
+
+    .upgrade-item.bought {
+      border-color: rgba(246, 196, 69, 0.35);
+      background: rgba(246, 196, 69, 0.06);
+      opacity: 0.78;
+    }
+
+    .upgrade-item.locked {
+      opacity: 0.52;
+    }
+
+    .up-info {
+      min-width: 0;
+    }
+
+    .up-name {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .up-desc {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .up-btn {
+      flex-shrink: 0;
+      padding: 7px 11px;
+      border: none;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 900;
+      background: #6c322c;
+      color: #ffd3ce;
+      min-width: 74px;
+      text-align: center;
+    }
+
+    .upgrade-item.can-buy .up-btn {
+      background: var(--green);
+      color: #092614;
+      cursor: pointer;
+    }
+
+    .upgrade-item.bought .up-btn {
+      background: rgba(246, 196, 69, 0.2);
+      color: var(--gold);
+    }
+
+    .upgrade-item.locked .up-btn {
+      background: #332c2b;
+      color: #968981;
+    }
+
+    /* Reyting jadvali */
+    .leader-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      border-radius: 12px;
+      background: var(--panel-soft);
+      border: 1.5px solid var(--border);
+    }
+
+    .leader-card.me {
+      border-color: var(--gold);
+      background: rgba(246, 196, 69, 0.12);
+    }
+
+    .leader-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .rank-badge {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: #1b1615;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      color: var(--gold);
+      font-size: 13px;
+    }
+
+    .leader-name {
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .leader-sub {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .leader-money {
+      font-size: 14px;
+      font-weight: 900;
+      color: #63ff95;
+    }
+
+    .info-box {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 12px;
+      background: #1d1716;
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .info-box strong {
+      color: var(--text);
+    }
+
+    .danger-btn {
+      margin-top: 12px;
+      width: 100%;
+      padding: 9px;
+      border: 1.5px solid #963932;
+      background: rgba(231, 76, 60, 0.14);
+      color: #ffaaa2;
+      border-radius: 10px;
+      font-weight: 800;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .danger-btn:hover {
+      background: rgba(231, 76, 60, 0.25);
+    }
+
+    /* ============ MODAL OYNASI ============ */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+      backdrop-filter: blur(4px);
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 340px;
+      background: #28201f;
+      border: 2.5px solid var(--gold);
+      border-radius: 18px;
+      padding: 20px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    }
+
+    .modal h2 {
+      color: var(--gold);
+      font-size: 22px;
+      margin-bottom: 8px;
+    }
+
+    .modal p {
+      color: #e6dbd1;
+      font-size: 14px;
+      line-height: 1.45;
+      margin-bottom: 18px;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .modal-actions button {
+      flex: 1;
+      padding: 11px;
+      border: none;
+      border-radius: 11px;
+      font-weight: 900;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .btn-yes {
+      background: var(--green);
+      color: #092412;
+    }
+
+    .btn-no {
+      background: #4e3f3b;
+      color: var(--text);
+    }
+
+    /* ============ MOBIL MOSLASHUV ============ */
+    @media (max-width: 820px) {
+      .app {
+        flex-direction: column;
+      }
+
+      .stage {
+        height: 54%;
+        width: 100%;
+      }
+
+      .sidebar {
+        width: 100%;
+        height: 46%;
+        border-left: none;
+        border-top: 3px solid var(--border);
+      }
+
+      .stats-card {
+        min-width: 165px;
+        padding: 8px 10px;
+      }
+
+      .money {
+        font-size: 22px;
+      }
+
+      .hint-pill {
+        display: none;
+      }
+
+      .toast {
+        font-size: 12px;
+        padding: 7px 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- CHAP TOMON: 3D PIZZA FACTORY DUNYOSI -->
+    <main class="stage">
+      <canvas id="gameCanvas"></canvas>
+
+      <div class="hud-top">
+        <div class="stats-card">
+          <div class="brand">🍕 PIZZA EMPIRE <span class="brand-badge">3D</span></div>
+          <div class="money" id="moneyText">$0</div>
+          <div class="sub-stats">
+            <span>Pitsa: <strong id="pizzaValText">$10</strong></span>
+            <span>•</span>
+            <span><strong id="ipsText">~$3/s</strong></span>
+          </div>
+          <div class="mult-pill" id="multPill">Rebirth: 0 • 1x daromad</div>
+        </div>
+
+        <div class="top-actions">
+          <button class="icon-btn" id="bakeBtn" title="Qo'shimcha pitsa pishirish">🔥 Pishirish</button>
+          <button class="icon-btn" id="camBtn" title="Kamerani tiklash">📷 Kamera</button>
+          <button class="icon-btn" id="soundBtn" title="Ovozni yoqish / o'chirish">🔊</button>
+        </div>
+      </div>
+
+      <div class="hint-pill">WASD / Strelka yoki bosib yuring • O'ng tugma + surish / g'ildirak: 3D kamera • Pechga bosib tez pishiring!</div>
+      <div class="toast" id="toast"></div>
+    </main>
+
+    <!-- O'NG TOMON: UPGRADELAR VA REYTING -->
+    <aside class="sidebar">
+      <div class="tabs">
+        <button class="tab-btn active" id="tabUpgrades">Upgradelar (20)</button>
+        <button class="tab-btn" id="tabLeaders">Reyting</button>
+      </div>
+
+      <div class="progress-wrap">
+        <div class="progress-bar">
+          <div class="progress-fill" id="progressFill"></div>
+          <div class="progress-text" id="progressText">Upgradelar: 0 / 20</div>
+        </div>
+        <button class="rebirth-btn" id="rebirthBtn" disabled>Rebirth (0 / 20)</button>
+      </div>
+
+      <div class="panel-body" id="upgradesPanel"></div>
+      <div class="panel-body" id="leadersPanel" style="display:none;"></div>
+    </aside>
+  </div>
+
+  <!-- REBIRTH TASDIQLASH OYNASI -->
+  <div class="modal-backdrop" id="rebirthModal">
+    <div class="modal">
+      <h2>🔄 REBIRTH?</h2>
+      <p id="rebirthModalText">Pul va barcha upgradelar nolga tushadi, lekin daromadingiz 2x ko'payadi!</p>
+      <div class="modal-actions">
+        <button class="btn-yes" id="confirmRebirthBtn">Ha, Rebirth!</button>
+        <button class="btn-no" id="cancelRebirthBtn">Bekor qilish</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESET TASDIQLASH OYNASI -->
+  <div class="modal-backdrop" id="resetModal">
+    <div class="modal">
+      <h2>⚠️ Qayta boshlash?</h2>
+      <p>Saqlangan barcha pul, rebirth va upgradelar o'chiriladi.</p>
+      <div class="modal-actions">
+        <button class="btn-yes" id="confirmResetBtn" style="background:#e74c3c;color:#fff;">Ha, o'chirish</button>
+        <button class="btn-no" id="cancelResetBtn">Yo'q</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Three.js r128 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    (() => {
+      if (typeof THREE === "undefined") {
+        alert("3D kutubxona (Three.js) yuklanmadi. Internet aloqasini tekshiring.");
+        return;
+      }
+
+      // ================================================================
+      // 1. ASOSIY SOZLAMALAR VA 20 TA UPGRADE
+      // ================================================================
+      const SAVE_KEY = "pizza_empire_html_v1";
+      const BASE_PIZZA_VALUE = 10;
+      const BASE_BELT_SPEED = 62;
+      const MAX_PIZZAS = 32;
+
+      const SCALE = 0.05; // 2D (760x600) -> 3D (38x30)
+      const to3DX = (x) => (x - 380) * SCALE;
+      const to3DZ = (y) => (y - 300) * SCALE;
+
+      const BELT_START_X = 95;
+      const BELT_END_X = 548;
+      const BELT_Y = 166;
+      const BELT_H = 54;
+      const BELT_CENTER_Y = BELT_Y + BELT_H / 2;
+      const OVEN_Y = 82;
+
+      const BTN_COLS = [155, 267, 379, 491, 603];
+      const BTN_ROWS = [282, 346, 410, 474];
+      const BTN_W = 96;
+      const BTN_H = 46;
+
+      const CATEGORIES = [
+        { key: "Oven",    label: "🔥 Pechlar (4)" },
+        { key: "Speed",   label: "⚡ Konveyer tezligi (3)" },
+        { key: "Topping", label: "🧀 Toppinglar (5)" },
+        { key: "Build",   label: "🧱 Devorlar va tom (4)" },
+        { key: "Deco",    label: "✨ Bezaklar (4)" },
+      ];
+
+      const UPGRADES = [
+        // Pechlar (4 + 1 boshlang'ich = 5 pech)
+        { id: "oven_2", name: "G'isht pech",     short: "Brick Oven",   cost: 50,   cat: "Oven", tag: "+1 pech",            slot: [0, 0], req: [], ovenX: 225, interval: 3.2, color: "#b64b32" },
+        { id: "oven_3", name: "Turbo pech",      short: "Turbo Oven",   cost: 350,  cat: "Oven", tag: "+1 tez pech",        slot: [1, 0], req: ["oven_2"], ovenX: 315, interval: 2.7, color: "#2d7ec2" },
+        { id: "oven_4", name: "Oltin pech",      short: "Golden Oven",  cost: 1600, cat: "Oven", tag: "+1 oltin pech",      slot: [2, 0], req: ["oven_3"], ovenX: 405, interval: 2.2, color: "#e6af23" },
+        { id: "oven_5", name: "Master pech",     short: "Master Oven",  cost: 6000, cat: "Oven", tag: "+1 pro pech",        slot: [3, 0], req: ["oven_4"], ovenX: 495, interval: 1.8, color: "#8834a0" },
+
+        // Konveyer tezligi (3)
+        { id: "speed_1", name: "Tezroq lenta I",  short: "Belt I",   cost: 75,   cat: "Speed", tag: "Tezlik +35", slot: [4, 0], req: [],          speed: 96 },
+        { id: "speed_2", name: "Tezroq lenta II", short: "Belt II",  cost: 450,  cat: "Speed", tag: "Tezlik +45", slot: [0, 2], req: ["speed_1"], speed: 140 },
+        { id: "speed_3", name: "Turbo lenta III", short: "Belt III", cost: 2200, cat: "Speed", tag: "Tezlik +60", slot: [1, 2], req: ["speed_2"], speed: 200 },
+
+        // Toppinglar (5)
+        { id: "top_pepperoni", name: "Pepperoni",        short: "Pepperoni", cost: 100,  cat: "Topping", tag: "+$10/pitsa",  slot: [0, 1], req: [],                bonus: 10 },
+        { id: "top_mushroom",  name: "Qo'ziqorin",       short: "Mushroom",  cost: 300,  cat: "Topping", tag: "+$18/pitsa",  slot: [1, 1], req: ["top_pepperoni"], bonus: 18 },
+        { id: "top_olive",     name: "Qora zaytun",      short: "Olives",    cost: 900,  cat: "Topping", tag: "+$30/pitsa",  slot: [2, 1], req: ["top_mushroom"],  bonus: 30 },
+        { id: "top_pepper",    name: "Bulg'or qalampir", short: "Peppers",   cost: 2500, cat: "Topping", tag: "+$50/pitsa",  slot: [3, 1], req: ["top_olive"],     bonus: 50 },
+        { id: "top_truffle",   name: "Oltin trufel",     short: "Truffle",   cost: 8000, cat: "Topping", tag: "+$100/pitsa", slot: [4, 1], req: ["top_pepper"],    bonus: 100 },
+
+        // Devorlar va tom (4)
+        { id: "wall_back",  name: "Orqa devor",        short: "Back Wall",   cost: 120,  cat: "Build", tag: "G'isht devor",       slot: [2, 2], req: [] },
+        { id: "wall_sides", name: "Yon devorlar",      short: "Side Walls",  cost: 400,  cat: "Build", tag: "Oyna va devorlar",   slot: [3, 2], req: ["wall_back"] },
+        { id: "wall_front", name: "Old fasad",         short: "Front Wall",  cost: 1100, cat: "Build", tag: "Eshik va ayvoncha",  slot: [4, 2], req: ["wall_sides"] },
+        { id: "roof",       name: "Tom va neon yozuv", short: "Roof & Sign", cost: 3800, cat: "Build", tag: "To'liq restoran",    slot: [0, 3], req: ["wall_front"] },
+
+        // Bezaklar (4)
+        { id: "deco_tables", name: "Stol-soyabonlar",   short: "Tables",      cost: 200,  cat: "Deco", tag: "2 ta yozgi stol",    slot: [1, 3], req: [] },
+        { id: "deco_plants", name: "Gul tuvaklar",      short: "Plants",      cost: 550,  cat: "Deco", tag: "4 ta yashil o'simlik", slot: [2, 3], req: [] },
+        { id: "deco_lights", name: "Chiroqlar",         short: "Lights",      cost: 1400, cat: "Deco", tag: "Osma lampalar",      slot: [3, 3], req: ["wall_sides"] },
+        { id: "deco_statue", name: "Oltin pitsa kubok", short: "Gold Trophy", cost: 5000, cat: "Deco", tag: "Aylanadigan haykal", slot: [4, 3], req: ["deco_tables"] },
+      ];
+
+      const UPGRADE_MAP = Object.fromEntries(UPGRADES.map(u => [u.id, u]));
+      const TOTAL_UPGRADES = UPGRADES.length;
+
+      const RIVALS = [
+        { name: "Akmal Chef",   baseMoney: 420,  growth: 1.4, rebirths: 0 },
+        { name: "Malika Pizza", baseMoney: 2600, growth: 2.2, rebirths: 1 },
+        { name: "Diyor Boss",   baseMoney: 14500, growth: 4.5, rebirths: 2 },
+      ];
+
+      // ================================================================
+      // 2. O'YIN HOLATI VA SAQLASH (localStorage)
+      // ================================================================
+      let state = {
+        money: 0,
+        rebirths: 0,
+        upgrades: {},
+        totalEarned: 0,
+        pizzasSold: 0,
+        muted: false,
+      };
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(SAVE_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") {
+            state.money = Math.max(0, Number(parsed.money) || 0);
+            state.rebirths = Math.max(0, Math.floor(Number(parsed.rebirths) || 0));
+            state.totalEarned = Math.max(0, Number(parsed.totalEarned) || 0);
+            state.pizzasSold = Math.max(0, Math.floor(Number(parsed.pizzasSold) || 0));
+            state.muted = Boolean(parsed.muted);
+            state.upgrades = {};
+            if (parsed.upgrades && typeof parsed.upgrades === "object") {
+              for (const k of Object.keys(parsed.upgrades)) {
+                if (parsed.upgrades[k] && UPGRADE_MAP[k]) {
+                  state.upgrades[k] = true;
+                }
+              }
+            }
+          }
+        } catch (err) {
+          console.warn("Saqlangan ma'lumotni o'qib bo'lmadi:", err);
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+        } catch (err) {
+          console.warn("Saqlab bo'lmadi:", err);
+        }
+      }
+
+      loadState();
+
+      // Dinamik o'yin holati
+      let ovens = [];
+      let pizzas = [];
+      let popups = [];
+      let particles = [];
+      let beltSpeed = BASE_BELT_SPEED;
+      let animTime = 0;
+      let collectorPulse = 0;
+      let manualBakeCooldown = 0;
+
+      const chef = {
+        x: 380,
+        y: 500,
+        targetX: 380,
+        targetY: 500,
+        speed: 195,
+        angle: Math.PI,
+        walkPhase: 0,
+      };
+      const keys = {};
+      const btnCooldown = {};
+
+      function formatNum(n) {
+        return Math.floor(n).toLocaleString("en-US");
+      }
+      function getMultiplier() {
+        return Math.pow(2, state.rebirths);
+      }
+      function getBasePizzaValue() {
+        let v = BASE_PIZZA_VALUE;
+        for (const u of UPGRADES) {
+          if (u.cat === "Topping" && state.upgrades[u.id]) v += u.bonus;
+        }
+        return v;
+      }
+      function getPizzaValue() {
+        return getBasePizzaValue() * getMultiplier();
+      }
+      function countOwned() {
+        let c = 0;
+        for (const u of UPGRADES) if (state.upgrades[u.id]) c++;
+        return c;
+      }
+      function reqMet(u) {
+        return u.req.every(id => state.upgrades[id]);
+      }
+      function estimateIPS() {
+        let pps = 0;
+        for (const ov of ovens) pps += 1 / ov.interval;
+        return Math.round(pps * getPizzaValue());
+      }
+
+      // ================================================================
+      // 3. OVOZ EFFEKTLARI (Web Audio)
+      // ================================================================
+      let audioCtx = null;
+      function playTone(freq, duration, type = "sine", vol = 0.08, slideTo = null) {
+        if (state.muted) return;
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+          if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, audioCtx.currentTime + duration);
+          gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + duration);
+        } catch (_) {}
+      }
+      function sfxBuy() {
+        playTone(520, 0.09, "triangle", 0.1, 780);
+        setTimeout(() => playTone(880, 0.14, "sine", 0.09), 65);
+      }
+      function sfxSell() {
+        playTone(740, 0.07, "sine", 0.035, 980);
+      }
+      function sfxRebirth() {
+        [440, 554, 659, 880].forEach((f, i) => setTimeout(() => playTone(f, 0.22, "triangle", 0.11), i * 80));
+      }
+      function sfxError() {
+        playTone(210, 0.12, "sawtooth", 0.05, 160);
+      }
+
+      // ================================================================
+      // 4. DOM ELEMENTLAR VA UI
+      // ================================================================
+      const canvas = document.getElementById("gameCanvas");
+      const moneyText = document.getElementById("moneyText");
+      const pizzaValText = document.getElementById("pizzaValText");
+      const ipsText = document.getElementById("ipsText");
+      const multPill = document.getElementById("multPill");
+      const progressFill = document.getElementById("progressFill");
+      const progressText = document.getElementById("progressText");
+      const rebirthBtn = document.getElementById("rebirthBtn");
+      const upgradesPanel = document.getElementById("upgradesPanel");
+      const leadersPanel = document.getElementById("leadersPanel");
+      const tabUpgrades = document.getElementById("tabUpgrades");
+      const tabLeaders = document.getElementById("tabLeaders");
+      const toastEl = document.getElementById("toast");
+      const soundBtn = document.getElementById("soundBtn");
+      const bakeBtn = document.getElementById("bakeBtn");
+      const camBtn = document.getElementById("camBtn");
+      const rebirthModal = document.getElementById("rebirthModal");
+      const rebirthModalText = document.getElementById("rebirthModalText");
+      const resetModal = document.getElementById("resetModal");
+
+      let activeTab = "upgrades";
+      let toastTimer = null;
+      let uiDirty = true;
+
+      function showToast(msg, type = "info") {
+        toastEl.textContent = msg;
+        toastEl.className = "toast show " + type;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2500);
+      }
+
+      function updateSoundIcon() {
+        soundBtn.textContent = state.muted ? "🔇" : "🔊";
+      }
+      updateSoundIcon();
+
+      function updateHUD() {
+        moneyText.textContent = "$" + formatNum(state.money);
+        pizzaValText.textContent = "$" + formatNum(getPizzaValue());
+        ipsText.textContent = "~$" + formatNum(estimateIPS()) + "/s";
+        const mult = getMultiplier();
+        multPill.textContent = `Rebirth: ${state.rebirths} • ${mult}x daromad`;
+
+        const owned = countOwned();
+        const pct = Math.min(100, (owned / TOTAL_UPGRADES) * 100);
+        progressFill.style.width = pct + "%";
+        progressFill.classList.toggle("done", owned >= TOTAL_UPGRADES);
+        progressText.textContent = `Upgradelar: ${owned} / ${TOTAL_UPGRADES}`;
+
+        const ready = owned >= TOTAL_UPGRADES;
+        rebirthBtn.disabled = !ready;
+        rebirthBtn.classList.toggle("ready", ready);
+        rebirthBtn.textContent = ready
+          ? `🔄 REBIRTH (${mult * 2}x daromad!)`
+          : `Rebirth (${owned} / ${TOTAL_UPGRADES})`;
+      }
+
+      function renderUpgradesPanel() {
+        let html = "";
+        for (const cat of CATEGORIES) {
+          const items = UPGRADES.filter(u => u.cat === cat.key);
+          html += `<div class="cat-title">${cat.label}</div>`;
+          for (const u of items) {
+            const bought = Boolean(state.upgrades[u.id]);
+            const unlocked = reqMet(u);
+            const canBuy = !bought && unlocked && state.money >= u.cost;
+            let cls = "upgrade-item";
+            let btnText = "$" + formatNum(u.cost);
+            let sub = u.tag;
+
+            if (bought) {
+              cls += " bought";
+              btnText = "✓ Olindi";
+            } else if (!unlocked) {
+              cls += " locked";
+              const reqName = UPGRADE_MAP[u.req[0]]?.name || "";
+              sub = `Avval: ${reqName}`;
+              btnText = "🔒 $" + formatNum(u.cost);
+            } else if (canBuy) {
+              cls += " can-buy";
+            }
+
+            html += `
+              <div class="${cls}" data-buy="${u.id}">
+                <div class="up-info">
+                  <div class="up-name">${u.name}</div>
+                  <div class="up-desc">${sub}</div>
+                </div>
+                <button class="up-btn" type="button" data-buy="${u.id}">${btnText}</button>
+              </div>
+            `;
+          }
+        }
+        upgradesPanel.innerHTML = html;
+      }
+
+      function renderLeadersPanel() {
+        const list = [
+          { name: "Siz (Plot 1)", money: state.money, rebirths: state.rebirths, me: true },
+          ...RIVALS.map(r => ({
+            name: r.name,
+            money: r.baseMoney + Math.floor(animTime * r.growth),
+            rebirths: r.rebirths,
+            me: false,
+          })),
+        ];
+        list.sort((a, b) => b.money - a.money);
+
+        let html = "";
+        list.forEach((p, idx) => {
+          html += `
+            <div class="leader-card ${p.me ? "me" : ""}">
+              <div class="leader-left">
+                <div class="rank-badge">#${idx + 1}</div>
+                <div>
+                  <div class="leader-name">${p.name}</div>
+                  <div class="leader-sub">Rebirth: ${p.rebirths} • ${Math.pow(2, p.rebirths)}x</div>
+                </div>
+              </div>
+              <div class="leader-money">$${formatNum(p.money)}</div>
+            </div>
+          `;
+        });
+
+        html += `
+          <div class="info-box">
+            <strong>📊 Statistika</strong><br />
+            Jami ishlangan pul: <strong>$${formatNum(state.totalEarned)}</strong><br />
+            Sotilgan pitsalar: <strong>${formatNum(state.pizzasSold)}</strong><br />
+            Progress brauzerda avtomatik saqlanadi (<code>localStorage</code>).
+          </div>
+          <button class="danger-btn" id="openResetBtn" type="button">⚠️ O'yinni qaytadan boshlash</button>
+        `;
+        leadersPanel.innerHTML = html;
+        const resetBtn = document.getElementById("openResetBtn");
+        if (resetBtn) resetBtn.onclick = () => resetModal.classList.add("open");
+      }
+
+      upgradesPanel.addEventListener("click", (e) => {
+        const target = e.target.closest("[data-buy]");
+        if (target) buyUpgrade(target.dataset.buy);
+      });
+      tabUpgrades.addEventListener("click", () => {
+        activeTab = "upgrades";
+        tabUpgrades.classList.add("active");
+        tabLeaders.classList.remove("active");
+        upgradesPanel.style.display = "block";
+        leadersPanel.style.display = "none";
+        renderUpgradesPanel();
+      });
+      tabLeaders.addEventListener("click", () => {
+        activeTab = "leaders";
+        tabLeaders.classList.add("active");
+        tabUpgrades.classList.remove("active");
+        upgradesPanel.style.display = "none";
+        leadersPanel.style.display = "block";
+        renderLeadersPanel();
+      });
+      soundBtn.addEventListener("click", () => {
+        state.muted = !state.muted;
+        updateSoundIcon();
+        saveState();
+      });
+      bakeBtn.addEventListener("click", () => spawnManualPizza());
+
+      rebirthBtn.addEventListener("click", () => {
+        if (countOwned() < TOTAL_UPGRADES) return;
+        const nextM = getMultiplier() * 2;
+        rebirthModalText.textContent = `Pul va barcha 20 ta upgrade qaytadan boshlanadi, lekin daromadingiz ${nextM}x ko'payadi!`;
+        rebirthModal.classList.add("open");
+      });
+      document.getElementById("cancelRebirthBtn").onclick = () => rebirthModal.classList.remove("open");
+      document.getElementById("confirmRebirthBtn").onclick = () => {
+        rebirthModal.classList.remove("open");
+        doRebirth();
+      };
+      document.getElementById("cancelResetBtn").onclick = () => resetModal.classList.remove("open");
+      document.getElementById("confirmResetBtn").onclick = () => {
+        resetModal.classList.remove("open");
+        state = { money: 0, rebirths: 0, upgrades: {}, totalEarned: 0, pizzasSold: 0, muted: state.muted };
+        clearAll3DPizzas();
+        clearAll3DEffects();
+        syncWorldToState();
+        saveState();
+        uiDirty = true;
+        showToast("O'yin qaytadan boshlandi!", "info");
+      };
+
+      // ================================================================
+      // 5. THREE.JS 3D SAHNA, CHIROQ, SOYALAR VA PROTSEDURAL TEKSTURALAR
+      // ================================================================
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x88cef7);
+      scene.fog = new THREE.FogExp2(0x9fd8f5, 0.0085);
+
+      const camera = new THREE.PerspectiveCamera(42, 1, 0.5, 220);
+      const camState = {
+        yaw: 0.0,
+        pitch: 0.78,
+        dist: 37,
+        targetYaw: 0.0,
+        targetPitch: 0.78,
+        targetDist: 37,
+        focus: new THREE.Vector3(0, 0.8, 0.5),
+      };
+
+      function resetCamera() {
+        camState.targetYaw = 0.0;
+        camState.targetPitch = 0.78;
+        camState.targetDist = 37;
+      }
+      camBtn.addEventListener("click", resetCamera);
+
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.08;
+
+      function resizeCanvas() {
+        const w = canvas.clientWidth;
+        const h = canvas.clientHeight;
+        if (w <= 0 || h <= 0) return;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h, false);
+      }
+      window.addEventListener("resize", resizeCanvas);
+      resizeCanvas();
+
+      // Yoritish (Quyosh + Osmon + Atmosfera)
+      const hemiLight = new THREE.HemisphereLight(0xdff4ff, 0x4b7a3d, 0.78);
+      hemiLight.position.set(0, 30, 0);
+      scene.add(hemiLight);
+
+      const sunLight = new THREE.DirectionalLight(0xfff3d9, 1.35);
+      sunLight.position.set(18, 32, 22);
+      sunLight.castShadow = true;
+      sunLight.shadow.mapSize.width = 2048;
+      sunLight.shadow.mapSize.height = 2048;
+      sunLight.shadow.camera.near = 5;
+      sunLight.shadow.camera.far = 85;
+      const d = 26;
+      sunLight.shadow.camera.left = -d;
+      sunLight.shadow.camera.right = d;
+      sunLight.shadow.camera.top = d;
+      sunLight.shadow.camera.bottom = -d;
+      sunLight.shadow.bias = -0.0006;
+      scene.add(sunLight);
+
+      const rimLight = new THREE.DirectionalLight(0xffe1b5, 0.35);
+      rimLight.position.set(-20, 12, -18);
+      scene.add(rimLight);
+
+      // Protsedural tekstura yaratuvchilar
+      function makeCheckerTexture() {
+        const c = document.createElement("canvas");
+        c.width = 256; c.height = 256;
+        const g = c.getContext("2d");
+        g.fillStyle = "#efe5d5";
+        g.fillRect(0, 0, 256, 256);
+        g.fillStyle = "#dfd0ba";
+        g.fillRect(0, 0, 128, 128);
+        g.fillRect(128, 128, 128, 128);
+        g.strokeStyle = "rgba(120,95,70,0.16)";
+        g.lineWidth = 4;
+        g.strokeRect(0, 0, 128, 128);
+        g.strokeRect(128, 128, 128, 128);
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(9, 7);
+        tex.encoding = THREE.sRGBEncoding;
+        return tex;
+      }
+
+      function makeBrickTexture() {
+        const c = document.createElement("canvas");
+        c.width = 256; c.height = 256;
+        const g = c.getContext("2d");
+        g.fillStyle = "#a8442f";
+        g.fillRect(0, 0, 256, 256);
+        g.fillStyle = "#c4563d";
+        for (let row = 0; row < 8; row++) {
+          const y = row * 32;
+          const off = (row % 2) * 32;
+          for (let col = -1; col < 5; col++) {
+            g.fillRect(col * 64 + off + 3, y + 3, 58, 26);
+          }
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(4, 1.5);
+        tex.encoding = THREE.sRGBEncoding;
+        return tex;
+      }
+
+      function makeBeltTexture() {
+        const c = document.createElement("canvas");
+        c.width = 128; c.height = 128;
+        const g = c.getContext("2d");
+        g.fillStyle = "#2b2e36";
+        g.fillRect(0, 0, 128, 128);
+        g.fillStyle = "rgba(246, 196, 69, 0.55)";
+        g.beginPath();
+        g.moveTo(28, 16);
+        g.lineTo(74, 64);
+        g.lineTo(28, 112);
+        g.lineTo(54, 112);
+        g.lineTo(100, 64);
+        g.lineTo(54, 16);
+        g.closePath();
+        g.fill();
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(9, 1);
+        tex.encoding = THREE.sRGBEncoding;
+        return tex;
+      }
+
+      function makeTextCanvas(text, subtext, bg, border, textColor) {
+        const c = document.createElement("canvas");
+        c.width = 256; c.height = 128;
+        const g = c.getContext("2d");
+        g.fillStyle = bg;
+        g.fillRect(0, 0, 256, 128);
+        g.strokeStyle = border;
+        g.lineWidth = 10;
+        g.strokeRect(5, 5, 246, 118);
+        g.fillStyle = textColor;
+        g.textAlign = "center";
+        g.font = "900 30px Segoe UI, sans-serif";
+        g.fillText(text, 128, 54);
+        g.font = "900 36px Segoe UI, sans-serif";
+        g.fillText(subtext, 128, 102);
+        const tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.sRGBEncoding;
+        return tex;
+      }
+
+      function makeNeonTexture(label, fg = "#ffd84d", bg = "#1c1417") {
+        const c = document.createElement("canvas");
+        c.width = 512; c.height = 128;
+        const g = c.getContext("2d");
+        g.fillStyle = bg;
+        g.fillRect(0, 0, 512, 128);
+        g.strokeStyle = fg;
+        g.lineWidth = 8;
+        g.strokeRect(6, 6, 500, 116);
+        g.fillStyle = fg;
+        g.font = "900 44px Segoe UI, sans-serif";
+        g.textAlign = "center";
+        g.textBaseline = "middle";
+        g.fillText(label, 256, 66);
+        const tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.sRGBEncoding;
+        return tex;
+      }
+
+      // ================================================================
+      // 6. STATIK VA DINAMIK 3D DUNYO OBYEKTLARI
+      // ================================================================
+      const pizzaBaseGeo = new THREE.CylinderGeometry(0.72, 0.75, 0.12, 18);
+      const pizzaCrustMat = new THREE.MeshStandardMaterial({ color: 0xdfa865, roughness: 0.7 });
+      const pizzaSauceGeo = new THREE.CylinderGeometry(0.6, 0.6, 0.13, 18);
+      const pizzaSauceMat = new THREE.MeshStandardMaterial({ color: 0xc92e25, roughness: 0.5 });
+      const pizzaCheeseGeo = new THREE.CylinderGeometry(0.54, 0.54, 0.14, 18);
+      const pizzaCheeseMat = new THREE.MeshStandardMaterial({ color: 0xffdf5c, roughness: 0.45 });
+
+      const pepGeo = new THREE.CylinderGeometry(0.12, 0.12, 0.04, 10);
+      const pepMat = new THREE.MeshStandardMaterial({ color: 0xa81d1d, roughness: 0.5 });
+      const mushGeo = new THREE.BoxGeometry(0.18, 0.05, 0.14);
+      const mushMat = new THREE.MeshStandardMaterial({ color: 0xf2e7d5, roughness: 0.6 });
+      const oliveGeo = new THREE.TorusGeometry(0.07, 0.025, 6, 10);
+      const oliveMat = new THREE.MeshStandardMaterial({ color: 0x1e1e1e, roughness: 0.5 });
+      const pepperGeo = new THREE.BoxGeometry(0.22, 0.04, 0.08);
+      const pepperMat = new THREE.MeshStandardMaterial({ color: 0x2ecc71, roughness: 0.45 });
+      const truffleGeo = new THREE.OctahedronGeometry(0.16, 0);
+      const truffleMat = new THREE.MeshStandardMaterial({ color: 0xffd728, emissive: 0x997000, metalness: 0.7, roughness: 0.2 });
+
+      function createPizza3DMesh(toppings) {
+        const g = new THREE.Group();
+        const crust = new THREE.Mesh(pizzaBaseGeo, pizzaCrustMat);
+        crust.castShadow = true;
+        g.add(crust);
+        const sauce = new THREE.Mesh(pizzaSauceGeo, pizzaSauceMat);
+        g.add(sauce);
+        const cheese = new THREE.Mesh(pizzaCheeseGeo, pizzaCheeseMat);
+        g.add(cheese);
+
+        if (toppings) {
+          if (toppings.top_pepperoni) {
+            [[-0.22, -0.15], [0.22, -0.18], [0, 0.18], [-0.24, 0.2], [0.25, 0.1]].forEach(([ox, oz]) => {
+              const m = new THREE.Mesh(pepGeo, pepMat);
+              m.position.set(ox, 0.08, oz);
+              g.add(m);
+            });
+          }
+          if (toppings.top_mushroom) {
+            [[-0.06, -0.24], [0.24, -0.04], [-0.2, 0.04]].forEach(([ox, oz]) => {
+              const m = new THREE.Mesh(mushGeo, mushMat);
+              m.position.set(ox, 0.09, oz);
+              m.rotation.y = ox * 3;
+              g.add(m);
+            });
+          }
+          if (toppings.top_olive) {
+            [[0.14, 0.24], [-0.28, -0.04], [0.05, -0.1], [-0.1, 0.28]].forEach(([ox, oz]) => {
+              const m = new THREE.Mesh(oliveGeo, oliveMat);
+              m.rotation.x = Math.PI / 2;
+              m.position.set(ox, 0.09, oz);
+              g.add(m);
+            });
+          }
+          if (toppings.top_pepper) {
+            [[-0.14, -0.24], [0.2, 0.2], [0.1, -0.28]].forEach(([ox, oz]) => {
+              const m = new THREE.Mesh(pepperGeo, pepperMat);
+              m.position.set(ox, 0.09, oz);
+              m.rotation.y = oz * 4;
+              g.add(m);
+            });
+          }
+          if (toppings.top_truffle) {
+            const t = new THREE.Mesh(truffleGeo, truffleMat);
+            t.position.set(0, 0.18, 0);
+            g.add(t);
+          }
+        }
+        return g;
+      }
+      // 1) Keng maysazor yer
+      const groundGeo = new THREE.PlaneGeometry(160, 160);
+      const groundMat = new THREE.MeshStandardMaterial({ color: 0x5ca64b, roughness: 0.95 });
+      const ground = new THREE.Mesh(groundGeo, groundMat);
+      ground.rotation.x = -Math.PI / 2;
+      ground.position.y = -0.15;
+      ground.receiveShadow = true;
+      scene.add(ground);
+
+      // Yo'lak (tosh yo'l)
+      const pathMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(5.2, 0.12, 12),
+        new THREE.MeshStandardMaterial({ color: 0xd5c8b2, roughness: 0.85 })
+      );
+      pathMesh.position.set(to3DX(380), -0.08, to3DZ(585));
+      pathMesh.receiveShadow = true;
+      scene.add(pathMesh);
+
+      // 2) Plot platformasi va kafe shaxmat poli
+      const plotBase = new THREE.Mesh(
+        new THREE.BoxGeometry(31.8, 0.35, 24.8),
+        new THREE.MeshStandardMaterial({ color: 0xa85236, roughness: 0.8 })
+      );
+      plotBase.position.set(to3DX(380), -0.16, to3DZ(295));
+      plotBase.receiveShadow = true;
+      plotBase.castShadow = true;
+      scene.add(plotBase);
+
+      const floorTex = makeCheckerTexture();
+      const floorMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(31, 0.12, 24),
+        new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.45, metalness: 0.05 })
+      );
+      floorMesh.position.set(to3DX(380), 0.0, to3DZ(295));
+      floorMesh.receiveShadow = true;
+      scene.add(floorMesh);
+
+      // 3) Daraxtlar (plot tashqarisida)
+      const trees = [];
+      function createTree(x2d, y2d, s = 1) {
+        const g = new THREE.Group();
+        const trunk = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.32 * s, 0.45 * s, 2.2 * s, 8),
+          new THREE.MeshStandardMaterial({ color: 0x6e472b, roughness: 0.9 })
+        );
+        trunk.position.y = 1.0 * s;
+        trunk.castShadow = true;
+        g.add(trunk);
+
+        const c1 = new THREE.Mesh(
+          new THREE.DodecahedronGeometry(1.45 * s, 1),
+          new THREE.MeshStandardMaterial({ color: 0x3b8e3c, roughness: 0.85 })
+        );
+        c1.position.y = 2.6 * s;
+        c1.castShadow = true;
+        g.add(c1);
+
+        const c2 = new THREE.Mesh(
+          new THREE.DodecahedronGeometry(1.05 * s, 1),
+          new THREE.MeshStandardMaterial({ color: 0x56b952, roughness: 0.8 })
+        );
+        c2.position.set(-0.4 * s, 3.5 * s, 0.2 * s);
+        c2.castShadow = true;
+        g.add(c2);
+
+        g.position.set(to3DX(x2d), -0.1, to3DZ(y2d));
+        scene.add(g);
+        trees.push({ group: g, phase: Math.random() * Math.PI * 2 });
+      }
+      createTree(26, 85, 1.15);
+      createTree(20, 295, 0.95);
+      createTree(26, 495, 1.08);
+      createTree(734, 85, 1.05);
+      createTree(740, 295, 0.98);
+      createTree(734, 495, 1.18);
+      createTree(180, -25, 1.1);
+      createTree(580, -25, 1.1);
+
+      // 4) Konveyer lenta
+      const beltLen = (BELT_END_X - BELT_START_X) * SCALE;
+      const beltW = BELT_H * SCALE;
+      const beltCenterX = to3DX((BELT_START_X + BELT_END_X) / 2);
+      const beltCenterZ = to3DZ(BELT_CENTER_Y);
+
+      const beltGroup = new THREE.Group();
+      const beltTex = makeBeltTexture();
+      const beltSurface = new THREE.Mesh(
+        new THREE.BoxGeometry(beltLen, 0.2, beltW - 0.3),
+        new THREE.MeshStandardMaterial({ map: beltTex, roughness: 0.55, metalness: 0.15 })
+      );
+      beltSurface.position.set(beltCenterX, 0.82, beltCenterZ);
+      beltSurface.castShadow = true;
+      beltSurface.receiveShadow = true;
+      beltGroup.add(beltSurface);
+
+      const railMat = new THREE.MeshStandardMaterial({ color: 0xd14732, roughness: 0.4, metalness: 0.35 });
+      const rail1 = new THREE.Mesh(new THREE.BoxGeometry(beltLen + 0.2, 0.36, 0.24), railMat);
+      rail1.position.set(beltCenterX, 0.86, beltCenterZ - beltW / 2);
+      rail1.castShadow = true;
+      beltGroup.add(rail1);
+
+      const rail2 = rail1.clone();
+      rail2.position.z = beltCenterZ + beltW / 2;
+      beltGroup.add(rail2);
+
+      // Lenta oyoqlari
+      const legMat = new THREE.MeshStandardMaterial({ color: 0x555b66, metalness: 0.6, roughness: 0.4 });
+      for (let lx = BELT_START_X + 20; lx <= BELT_END_X - 20; lx += 105) {
+        const leg1 = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.8, 8), legMat);
+        leg1.position.set(to3DX(lx), 0.4, beltCenterZ - beltW / 2 + 0.2);
+        leg1.castShadow = true;
+        beltGroup.add(leg1);
+        const leg2 = leg1.clone();
+        leg2.position.z = beltCenterZ + beltW / 2 - 0.2;
+        beltGroup.add(leg2);
+      }
+      scene.add(beltGroup);
+
+      // 5) Sotuvchi (Collector $$$ SOTUV)
+      const collectorGroup = new THREE.Group();
+      collectorGroup.position.set(to3DX(596), 0.06, beltCenterZ);
+
+      const colBody = new THREE.Mesh(
+        new THREE.BoxGeometry(4.4, 2.7, 3.8),
+        new THREE.MeshStandardMaterial({ color: 0x20884b, roughness: 0.35, metalness: 0.25 })
+      );
+      colBody.position.y = 1.35;
+      colBody.castShadow = true;
+      colBody.receiveShadow = true;
+      collectorGroup.add(colBody);
+
+      const colTrim = new THREE.Mesh(
+        new THREE.BoxGeometry(4.6, 0.28, 4.0),
+        new THREE.MeshStandardMaterial({ color: 0x5fff99, emissive: 0x1e6b3a, roughness: 0.3 })
+      );
+      colTrim.position.y = 2.72;
+      collectorGroup.add(colTrim);
+
+      const colSign = new THREE.Mesh(
+        new THREE.PlaneGeometry(3.4, 1.1),
+        new THREE.MeshBasicMaterial({ map: makeNeonTexture("$$$ SOTUV", "#7dffaa", "#113d22") })
+      );
+      colSign.position.set(0, 1.7, 1.92);
+      collectorGroup.add(colSign);
+
+      const colSignTop = colSign.clone();
+      colSignTop.rotation.x = -Math.PI / 2;
+      colSignTop.position.set(0, 2.88, 0);
+      collectorGroup.add(colSignTop);
+      scene.add(collectorGroup);
+
+      // 6) Pechlar (1 boshlang'ich + 4 upgrade)
+      const ovenMeshes = [];
+      const ovenDefs = [
+        { id: null, x2d: 135, interval: 3.5, color: "#7f7975", name: "Boshlang'ich" },
+        ...UPGRADES.filter(u => u.cat === "Oven").map(u => ({
+          id: u.id, x2d: u.ovenX, interval: u.interval, color: u.color, name: u.name,
+        })),
+      ];
+
+      function createOven3D(def) {
+        const g = new THREE.Group();
+        g.position.set(to3DX(def.x2d), 0.06, to3DZ(OVEN_Y + 30));
+
+        // Asosiy korpus
+        const body = new THREE.Mesh(
+          new THREE.BoxGeometry(2.9, 2.5, 2.8),
+          new THREE.MeshStandardMaterial({ color: def.color, roughness: 0.55, metalness: 0.15 })
+        );
+        body.position.y = 1.25;
+        body.castShadow = true;
+        body.receiveShadow = true;
+        g.add(body);
+
+        // Ustki gumbaz / qopqoq
+        const cap = new THREE.Mesh(
+          new THREE.BoxGeometry(3.1, 0.35, 3.0),
+          new THREE.MeshStandardMaterial({ color: 0x3b3536, roughness: 0.5 })
+        );
+        cap.position.y = 2.55;
+        cap.castShadow = true;
+        g.add(cap);
+
+        // Mo'ri
+        const chimney = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.36, 0.44, 1.3, 12),
+          new THREE.MeshStandardMaterial({ color: 0x3a383d, metalness: 0.4, roughness: 0.5 })
+        );
+        chimney.position.set(0, 3.2, -0.4);
+        chimney.castShadow = true;
+        g.add(chimney);
+
+        // Olovli og'iz
+        const fireMat = new THREE.MeshBasicMaterial({ color: 0xff7b1c });
+        const fireBox = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.85, 0.2), fireMat);
+        fireBox.position.set(0, 0.95, 1.36);
+        g.add(fireBox);
+
+        // Chute (nov - pechdan lentaga)
+        const chute = new THREE.Mesh(
+          new THREE.BoxGeometry(1.5, 0.16, 2.2),
+          new THREE.MeshStandardMaterial({ color: 0xa3a9b5, metalness: 0.65, roughness: 0.3 })
+        );
+        chute.position.set(0, 0.92, 2.2);
+        chute.rotation.x = 0.14;
+        chute.castShadow = true;
+        g.add(chute);
+
+        // Olov yorug'ligi
+        const fireLight = new THREE.PointLight(0xff7722, 0.8, 7);
+        fireLight.position.set(0, 1.2, 1.9);
+        g.add(fireLight);
+
+        // Progress bar (3D tepasida)
+        const progBg = new THREE.Mesh(
+          new THREE.BoxGeometry(2.2, 0.22, 0.12),
+          new THREE.MeshBasicMaterial({ color: 0x1b1514 })
+        );
+        progBg.position.set(0, 3.35, 0.8);
+        g.add(progBg);
+
+        const progFill = new THREE.Mesh(
+          new THREE.BoxGeometry(2.1, 0.16, 0.15),
+          new THREE.MeshBasicMaterial({ color: 0xffd152 })
+        );
+        progFill.position.set(0, 3.35, 0.81);
+        g.add(progFill);
+
+        body.userData.ovenIndex = ovenMeshes.length;
+        cap.userData.ovenIndex = ovenMeshes.length;
+        fireBox.userData.ovenIndex = ovenMeshes.length;
+
+        scene.add(g);
+        ovenMeshes.push({ group: g, fireBox, fireLight, progFill, def, bounce: 0 });
+      }
+      ovenDefs.forEach(createOven3D);
+
+      // 7) Poldagi Buy Padlar (3D Tycoon tugmalari)
+      const padMeshes = {};
+      for (const u of UPGRADES) {
+        const g = new THREE.Group();
+        const wx = to3DX(BTN_COLS[u.slot[0]]);
+        const wz = to3DZ(BTN_ROWS[u.slot[1]]);
+        g.position.set(wx, 0.08, wz);
+
+        const padW = BTN_W * SCALE;
+        const padD = BTN_H * SCALE;
+
+        const base = new THREE.Mesh(
+          new THREE.BoxGeometry(padW, 0.18, padD),
+          new THREE.MeshStandardMaterial({ color: 0xe74c3c, roughness: 0.35 })
+        );
+        base.castShadow = true;
+        base.receiveShadow = true;
+        base.userData.upgradeId = u.id;
+        g.add(base);
+
+        const labelTex = makeTextCanvas(u.short, "$" + formatNum(u.cost), "#c93b2e", "#ffb6ae", "#ffffff");
+        const labelPlane = new THREE.Mesh(
+          new THREE.PlaneGeometry(padW - 0.18, padD - 0.18),
+          new THREE.MeshBasicMaterial({ map: labelTex })
+        );
+        labelPlane.rotation.x = -Math.PI / 2;
+        labelPlane.position.y = 0.105;
+        labelPlane.userData.upgradeId = u.id;
+        g.add(labelPlane);
+
+        scene.add(g);
+        padMeshes[u.id] = { group: g, base, labelPlane, lastCanBuy: null, upgrade: u };
+      }
+
+      // 8) Devorlar, Tom va Bezaklar (3D guruhlar)
+      const brickTex = makeBrickTexture();
+      const brickMat = new THREE.MeshStandardMaterial({ map: brickTex, roughness: 0.8 });
+      const trimMat = new THREE.MeshStandardMaterial({ color: 0xf2e1c4, roughness: 0.65 });
+      const glassMat = new THREE.MeshStandardMaterial({ color: 0x8bd3f7, transparent: true, opacity: 0.45, roughness: 0.1, metalness: 0.3 });
+
+      const buildGroups = {};
+
+      // Orqa devor
+      const wallBackG = new THREE.Group();
+      const wb = new THREE.Mesh(new THREE.BoxGeometry(31, 4.2, 0.6), brickMat);
+      wb.position.set(to3DX(380), 2.1, to3DZ(58));
+      wb.castShadow = true; wb.receiveShadow = true;
+      wallBackG.add(wb);
+      const wbTrim = new THREE.Mesh(new THREE.BoxGeometry(31.2, 0.35, 0.72), trimMat);
+      wbTrim.position.set(to3DX(380), 4.2, to3DZ(58));
+      wallBackG.add(wbTrim);
+      scene.add(wallBackG);
+      buildGroups.wall_back = wallBackG;
+
+      // Yon devorlar
+      const wallSidesG = new THREE.Group();
+      [72, 688].forEach((x2d) => {
+        const x3 = to3DX(x2d);
+        // 3 ta g'isht ustun + 2 ta oyna
+        const seg1 = new THREE.Mesh(new THREE.BoxGeometry(0.6, 4.2, 4.4), brickMat);
+        seg1.position.set(x3, 2.1, to3DZ(100)); seg1.castShadow = true; wallSidesG.add(seg1);
+        const seg2 = new THREE.Mesh(new THREE.BoxGeometry(0.6, 4.2, 4.0), brickMat);
+        seg2.position.set(x3, 2.1, to3DZ(275)); seg2.castShadow = true; wallSidesG.add(seg2);
+        const seg3 = new THREE.Mesh(new THREE.BoxGeometry(0.6, 4.2, 5.2), brickMat);
+        seg3.position.set(x3, 2.1, to3DZ(475)); seg3.castShadow = true; wallSidesG.add(seg3);
+
+        [185, 365].forEach(wy => {
+          const sill = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.2, 5.0), brickMat);
+          sill.position.set(x3, 0.6, to3DZ(wy)); wallSidesG.add(sill);
+          const topB = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.9, 5.0), brickMat);
+          topB.position.set(x3, 3.75, to3DZ(wy)); wallSidesG.add(topB);
+          const glass = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.1, 4.8), glassMat);
+          glass.position.set(x3, 2.25, to3DZ(wy)); wallSidesG.add(glass);
+        });
+      });
+      scene.add(wallSidesG);
+      buildGroups.wall_sides = wallSidesG;
+
+      // Old fasad + qizil-oq ayvoncha (Awning)
+      const wallFrontG = new THREE.Group();
+      const wfLeft = new THREE.Mesh(new THREE.BoxGeometry(12.2, 4.2, 0.6), brickMat);
+      wfLeft.position.set(to3DX(192), 2.1, to3DZ(532)); wfLeft.castShadow = true; wallFrontG.add(wfLeft);
+      const wfRight = new THREE.Mesh(new THREE.BoxGeometry(12.2, 4.2, 0.6), brickMat);
+      wfRight.position.set(to3DX(568), 2.1, to3DZ(532)); wfRight.castShadow = true; wallFrontG.add(wfRight);
+      const wfHeader = new THREE.Mesh(new THREE.BoxGeometry(6.8, 1.1, 0.6), brickMat);
+      wfHeader.position.set(to3DX(380), 3.65, to3DZ(532)); wfHeader.castShadow = true; wallFrontG.add(wfHeader);
+
+      // Ayvoncha chiziqlari
+      for (let i = 0; i < 7; i++) {
+        const stripe = new THREE.Mesh(
+          new THREE.BoxGeometry(0.95, 0.16, 1.7),
+          new THREE.MeshStandardMaterial({ color: i % 2 === 0 ? 0xd1342c : 0xfff8ef, roughness: 0.5 })
+        );
+        stripe.position.set(to3DX(380) + (i - 3) * 0.95, 2.95, to3DZ(548));
+        stripe.rotation.x = 0.35;
+        stripe.castShadow = true;
+        wallFrontG.add(stripe);
+      }
+      scene.add(wallFrontG);
+      buildGroups.wall_front = wallFrontG;
+
+      // Tom va Neon yozuv
+      const roofG = new THREE.Group();
+      const roofRimMat = new THREE.MeshStandardMaterial({ color: 0x8c2c1c, roughness: 0.6 });
+      const rBack = new THREE.Mesh(new THREE.BoxGeometry(31.8, 0.55, 1.2), roofRimMat);
+      rBack.position.set(to3DX(380), 4.5, to3DZ(58)); roofG.add(rBack);
+      const rFront = new THREE.Mesh(new THREE.BoxGeometry(31.8, 0.55, 1.2), roofRimMat);
+      rFront.position.set(to3DX(380), 4.5, to3DZ(532)); roofG.add(rFront);
+      const rLeft = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.55, 24.4), roofRimMat);
+      rLeft.position.set(to3DX(72), 4.5, to3DZ(295)); roofG.add(rLeft);
+      const rRight = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.55, 24.4), roofRimMat);
+      rRight.position.set(to3DX(688), 4.5, to3DZ(295)); roofG.add(rRight);
+
+      // Neon belgi
+      const signBox = new THREE.Mesh(
+        new THREE.BoxGeometry(11.4, 2.2, 0.6),
+        new THREE.MeshStandardMaterial({ color: 0x221a1c, roughness: 0.4 })
+      );
+      signBox.position.set(to3DX(380), 5.65, to3DZ(532));
+      signBox.castShadow = true;
+      roofG.add(signBox);
+
+      const signFace = new THREE.Mesh(
+        new THREE.PlaneGeometry(11.0, 1.9),
+        new THREE.MeshBasicMaterial({ map: makeNeonTexture("★ PIZZA EMPIRE ★", "#ffd84d", "#1d1417") })
+      );
+      signFace.position.set(to3DX(380), 5.65, to3DZ(532) + 0.32);
+      roofG.add(signFace);
+
+      const signLight = new THREE.PointLight(0xffd84d, 0.9, 14);
+      signLight.position.set(to3DX(380), 5.6, to3DZ(555));
+      roofG.add(signLight);
+
+      scene.add(roofG);
+      buildGroups.roof = roofG;
+
+      // Bezak: Gul tuvaklar
+      const plantsG = new THREE.Group();
+      [[98, 92], [662, 92], [286, 548], [474, 548]].forEach(([px, py]) => {
+        const pg = new THREE.Group();
+        pg.position.set(to3DX(px), 0.06, to3DZ(py));
+        const pot = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.55, 0.4, 0.75, 10),
+          new THREE.MeshStandardMaterial({ color: 0xb55d37, roughness: 0.7 })
+        );
+        pot.position.y = 0.38; pot.castShadow = true; pg.add(pot);
+        const bush = new THREE.Mesh(
+          new THREE.DodecahedronGeometry(0.68, 1),
+          new THREE.MeshStandardMaterial({ color: 0x48a845, roughness: 0.8 })
+        );
+        bush.position.y = 1.0; bush.castShadow = true; pg.add(bush);
+        plantsG.add(pg);
+      });
+      scene.add(plantsG);
+      buildGroups.deco_plants = plantsG;
+
+      // Bezak: Stol-soyabonlar
+      const tablesG = new THREE.Group();
+      [222, 538].forEach((tx) => {
+        const tg = new THREE.Group();
+        tg.position.set(to3DX(tx), 0.0, to3DZ(568));
+        const pole = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.08, 0.08, 2.3, 8),
+          new THREE.MeshStandardMaterial({ color: 0xdddddd, metalness: 0.5 })
+        );
+        pole.position.y = 1.15; pole.castShadow = true; tg.add(pole);
+        const tableTop = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.85, 0.85, 0.12, 16),
+          new THREE.MeshStandardMaterial({ color: 0xf4ece1, roughness: 0.4 })
+        );
+        tableTop.position.y = 0.85; tableTop.castShadow = true; tg.add(tableTop);
+        const umbrella = new THREE.Mesh(
+          new THREE.ConeGeometry(1.55, 0.65, 8),
+          new THREE.MeshStandardMaterial({ color: 0xcf342c, roughness: 0.6 })
+        );
+        umbrella.position.y = 2.35; umbrella.castShadow = true; tg.add(umbrella);
+        [-1.3, 1.3].forEach((cx) => {
+          const chair = new THREE.Mesh(
+            new THREE.BoxGeometry(0.55, 0.55, 0.55),
+            new THREE.MeshStandardMaterial({ color: 0xa26636, roughness: 0.7 })
+          );
+          chair.position.set(cx, 0.28, 0); chair.castShadow = true; tg.add(chair);
+        });
+        tablesG.add(tg);
+      });
+      scene.add(tablesG);
+      buildGroups.deco_tables = tablesG;
+
+      // Bezak: Osma chiroqlar
+      const lightsG = new THREE.Group();
+      [250, 380, 502].forEach((ly) => {
+        const wire = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.03, 0.03, 29.5, 6),
+          new THREE.MeshBasicMaterial({ color: 0x332a28 })
+        );
+        wire.rotation.z = Math.PI / 2;
+        wire.position.set(to3DX(380), 3.9, to3DZ(ly));
+        lightsG.add(wire);
+
+        for (let lx = 135; lx <= 625; lx += 122) {
+          const bulb = new THREE.Mesh(
+            new THREE.SphereGeometry(0.22, 8, 8),
+            new THREE.MeshBasicMaterial({ color: 0xfff0a0 })
+          );
+          bulb.position.set(to3DX(lx), 3.72, to3DZ(ly));
+          lightsG.add(bulb);
+        }
+        const rowLight = new THREE.PointLight(0xffdf85, 0.45, 16);
+        rowLight.position.set(to3DX(380), 3.5, to3DZ(ly));
+        lightsG.add(rowLight);
+      });
+      scene.add(lightsG);
+      buildGroups.deco_lights = lightsG;
+
+      // Bezak: Oltin pitsa kubogi
+      const statueG = new THREE.Group();
+      const pedestal = new THREE.Mesh(
+        new THREE.BoxGeometry(2.2, 1.1, 2.2),
+        new THREE.MeshStandardMaterial({ color: 0xebe3d5, roughness: 0.35 })
+      );
+      pedestal.position.set(to3DX(638), 0.55, to3DZ(568));
+      pedestal.castShadow = true; statueG.add(pedestal);
+
+      const trophyPizza = createPizza3DMesh({
+        top_pepperoni: true, top_mushroom: true, top_olive: true, top_pepper: true, top_truffle: true,
+      });
+      trophyPizza.scale.setScalar(1.45);
+      trophyPizza.position.set(to3DX(638), 1.65, to3DZ(568));
+      trophyPizza.rotation.x = 0.45;
+      statueG.add(trophyPizza);
+
+      const plaque = new THREE.Mesh(
+        new THREE.BoxGeometry(2.6, 0.9, 1.2),
+        new THREE.MeshStandardMaterial({ color: 0xe4b432, metalness: 0.65, roughness: 0.25 })
+      );
+      plaque.position.set(to3DX(125), 0.45, to3DZ(568));
+      plaque.castShadow = true; statueG.add(plaque);
+
+      scene.add(statueG);
+      buildGroups.deco_statue = statueG;
+
+      // 9) 3D Oshpaz (Chef) qahramoni
+      const chefGroup = new THREE.Group();
+      const chefBody = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.45, 0.52, 1.0, 12),
+        new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 })
+      );
+      chefBody.position.y = 0.72;
+      chefBody.castShadow = true;
+      chefGroup.add(chefBody);
+
+      const chefApron = new THREE.Mesh(
+        new THREE.BoxGeometry(0.62, 0.62, 0.22),
+        new THREE.MeshStandardMaterial({ color: 0xd93f32, roughness: 0.5 })
+      );
+      chefApron.position.set(0, 0.68, 0.42);
+      chefGroup.add(chefApron);
+
+      const chefHead = new THREE.Mesh(
+        new THREE.SphereGeometry(0.42, 14, 14),
+        new THREE.MeshStandardMaterial({ color: 0xffdbba, roughness: 0.6 })
+      );
+      chefHead.position.y = 1.48;
+      chefHead.castShadow = true;
+      chefGroup.add(chefHead);
+
+      const eyeMat = new THREE.MeshBasicMaterial({ color: 0x1a1a1a });
+      const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), eyeMat);
+      eyeL.position.set(-0.14, 1.52, 0.37);
+      const eyeR = eyeL.clone();
+      eyeR.position.x = 0.14;
+      chefGroup.add(eyeL, eyeR);
+
+      // Oshpaz shapkasi
+      const hatBase = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.36, 0.36, 0.26, 12),
+        new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 })
+      );
+      hatBase.position.y = 1.88;
+      chefGroup.add(hatBase);
+      const hatPuff = new THREE.Mesh(
+        new THREE.SphereGeometry(0.44, 12, 12),
+        new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 })
+      );
+      hatPuff.position.y = 2.12;
+      hatPuff.castShadow = true;
+      chefGroup.add(hatPuff);
+
+      // Oyoqlar
+      const legGeo = new THREE.CylinderGeometry(0.12, 0.12, 0.38, 8);
+      const legDarkMat = new THREE.MeshStandardMaterial({ color: 0x2a2524, roughness: 0.7 });
+      const chefLegL = new THREE.Mesh(legGeo, legDarkMat);
+      chefLegL.position.set(-0.2, 0.19, 0);
+      const chefLegR = new THREE.Mesh(legGeo, legDarkMat);
+      chefLegR.position.set(0.2, 0.19, 0);
+      chefGroup.add(chefLegL, chefLegR);
+
+      chefGroup.position.set(to3DX(chef.x), 0.06, to3DZ(chef.y));
+      scene.add(chefGroup);
+
+      // ================================================================
+      // 7. ZARRALAR VA POPUP YARATUVCHILAR
+      // ================================================================
+
+      const partGeo = new THREE.SphereGeometry(0.14, 6, 6);
+      function spawnBurst(x2d, y2d, color, count = 14, yStart = 0.8) {
+        const wx = to3DX(x2d);
+        const wz = to3DZ(y2d);
+        for (let i = 0; i < count; i++) {
+          const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 1 });
+          const mesh = new THREE.Mesh(partGeo, mat);
+          mesh.position.set(wx, yStart, wz);
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 1.8 + Math.random() * 4.2;
+          scene.add(mesh);
+          particles.push({
+            mesh,
+            vx: Math.cos(ang) * spd,
+            vy: 2.2 + Math.random() * 3.5,
+            vz: Math.sin(ang) * spd,
+            life: 0.45 + Math.random() * 0.35,
+            maxLife: 0.8,
+          });
+        }
+      }
+
+      function spawnPopup(x2d, y2d, text, color = "#63ff95", yStart = 2.4) {
+        const c = document.createElement("canvas");
+        c.width = 256; c.height = 64;
+        const g = c.getContext("2d");
+        g.font = "900 34px Segoe UI, sans-serif";
+        g.textAlign = "center";
+        g.textBaseline = "middle";
+        g.lineWidth = 7;
+        g.strokeStyle = "rgba(0,0,0,0.85)";
+        g.strokeText(text, 128, 32);
+        g.fillStyle = color;
+        g.fillText(text, 128, 32);
+        const tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.sRGBEncoding;
+        const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+        const sprite = new THREE.Sprite(mat);
+        sprite.position.set(to3DX(x2d), yStart, to3DZ(y2d));
+        sprite.scale.set(3.4, 0.85, 1);
+        scene.add(sprite);
+        popups.push({ sprite, tex, life: 0.9, maxLife: 0.9 });
+      }
+
+      function clearAll3DPizzas() {
+        for (const pz of pizzas) scene.remove(pz.mesh);
+        pizzas = [];
+      }
+      function clearAll3DEffects() {
+        for (const p of particles) scene.remove(p.mesh);
+        for (const pop of popups) { scene.remove(pop.sprite); pop.tex.dispose(); }
+        particles = [];
+        popups = [];
+      }
+
+      // Holatni 3D dunyoga sinxronlash
+      function syncWorldToState() {
+        ovens = [{ x: 135, interval: 3.5, timer: 0.7, index: 0 }];
+        beltSpeed = BASE_BELT_SPEED;
+
+        for (let i = 1; i < ovenMeshes.length; i++) {
+          const om = ovenMeshes[i];
+          const owned = Boolean(state.upgrades[om.def.id]);
+          om.group.visible = owned;
+          if (owned) {
+            ovens.push({ x: om.def.x2d, interval: om.def.interval, timer: 0.5 + ovens.length * 0.15, index: i });
+          }
+        }
+
+        for (const u of UPGRADES) {
+          if (u.cat === "Speed" && state.upgrades[u.id]) {
+            beltSpeed = Math.max(beltSpeed, u.speed);
+          }
+        }
+
+        for (const key of Object.keys(buildGroups)) {
+          buildGroups[key].visible = Boolean(state.upgrades[key]);
+        }
+
+        for (const u of UPGRADES) {
+          const pm = padMeshes[u.id];
+          const show = !state.upgrades[u.id] && reqMet(u);
+          pm.group.visible = show;
+        }
+      }
+      syncWorldToState();
+
+      // ================================================================
+      // 8. XARID, REBIRTH VA PITSA CHIQARISH
+      // ================================================================
+      function spawnPizza(ovenX, ovenIndex = 0) {
+        if (pizzas.length >= MAX_PIZZAS) return;
+        const mesh = createPizza3DMesh(state.upgrades);
+        const y2d = BELT_CENTER_Y + (Math.random() - 0.5) * 4;
+        mesh.position.set(to3DX(ovenX), 1.0, to3DZ(y2d));
+        mesh.rotation.y = Math.random() * Math.PI * 2;
+        scene.add(mesh);
+
+        pizzas.push({ x: ovenX, y: y2d, value: getPizzaValue(), mesh });
+        if (ovenMeshes[ovenIndex]) ovenMeshes[ovenIndex].bounce = 1;
+        spawnBurst(ovenX, OVEN_Y + 45, 0xfff0d6, 4, 1.4);
+      }
+
+      function spawnManualPizza() {
+        if (manualBakeCooldown > 0) return;
+        manualBakeCooldown = 0.22;
+        const ov = ovens[Math.floor(Math.random() * ovens.length)];
+        spawnPizza(ov.x, ov.index);
+        spawnPopup(ov.x, OVEN_Y + 25, "🍕 +1!", "#ffdb70", 2.8);
+        playTone(460, 0.06, "triangle", 0.045, 580);
+      }
+
+      function buyUpgrade(id) {
+        const u = UPGRADE_MAP[id];
+        if (!u || state.upgrades[id]) return;
+        if (!reqMet(u)) {
+          const reqName = UPGRADE_MAP[u.req[0]]?.name || "oldin";
+          showToast(`Avval "${reqName}" ni sotib oling!`, "error");
+          sfxError();
+          return;
+        }
+        if (state.money < u.cost) {
+          showToast(`Yana $${formatNum(u.cost - state.money)} kerak!`, "error");
+          sfxError();
+          return;
+        }
+
+        state.money -= u.cost;
+        state.upgrades[id] = true;
+        syncWorldToState();
+
+        const bx = BTN_COLS[u.slot[0]];
+        const by = BTN_ROWS[u.slot[1]];
+        spawnBurst(bx, by, 0xf6c445, 22, 0.8);
+        spawnPopup(bx, by, "✓ " + u.name, "#ffe680", 2.2);
+        sfxBuy();
+
+        const owned = countOwned();
+        if (owned >= TOTAL_UPGRADES) {
+          showToast("🎉 Hammasi olindi! REBIRTH tugmasini bosing (2x)!", "gold");
+        } else {
+          showToast(`Sotib olindi: ${u.name} (${owned}/${TOTAL_UPGRADES})`, "success");
+        }
+        saveState();
+        uiDirty = true;
+      }
+
+      function doRebirth() {
+        if (countOwned() < TOTAL_UPGRADES) return;
+        state.rebirths += 1;
+        state.money = 0;
+        state.upgrades = {};
+        clearAll3DPizzas();
+        syncWorldToState();
+        spawnBurst(380, 290, 0xffd84d, 36, 1.5);
+        spawnBurst(220, 220, 0x63ff95, 22, 1.5);
+        spawnBurst(540, 220, 0xff7b54, 22, 1.5);
+        sfxRebirth();
+        saveState();
+        uiDirty = true;
+        showToast(`🔄 REBIRTH #${state.rebirths}! Endi ${getMultiplier()}x daromad!`, "gold");
+      }
+
+      // ================================================================
+      // 9. 3D RAYCASTER, BOSHQARUV VA KAMERA ORBITI
+      // ================================================================
+      const raycaster = new THREE.Raycaster();
+      const pointerNDC = new THREE.Vector2();
+      const floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.06);
+      let isOrbiting = false;
+      let dragStart = { x: 0, y: 0 };
+
+      canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+
+      canvas.addEventListener("pointerdown", (e) => {
+        if (e.button === 2 || e.button === 1 || e.ctrlKey) {
+          isOrbiting = true;
+          dragStart = { x: e.clientX, y: e.clientY };
+          return;
+        }
+
+        const rect = canvas.getBoundingClientRect();
+        pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointerNDC, camera);
+
+        // 1. Poldagi tugmalar
+        const activePads = [];
+        for (const u of UPGRADES) {
+          const pm = padMeshes[u.id];
+          if (pm.group.visible) activePads.push(pm.base, pm.labelPlane);
+        }
+        const padHits = raycaster.intersectObjects(activePads, false);
+        if (padHits.length > 0) {
+          buyUpgrade(padHits[0].object.userData.upgradeId);
+          return;
+        }
+
+        // 2. Pechlar
+        const activeOvens = [];
+        for (const om of ovenMeshes) {
+          if (om.group.visible) activeOvens.push(...om.group.children);
+        }
+        const ovenHits = raycaster.intersectObjects(activeOvens, false);
+        if (ovenHits.length > 0) {
+          spawnManualPizza();
+          return;
+        }
+
+        // 3. Polga bosib oshpazni yurgizish
+        const hitPt = new THREE.Vector3();
+        if (raycaster.ray.intersectPlane(floorPlane, hitPt)) {
+          const x2d = hitPt.x / SCALE + 380;
+          const y2d = hitPt.z / SCALE + 300;
+          chef.targetX = Math.max(92, Math.min(668, x2d));
+          chef.targetY = Math.max(245, Math.min(575, y2d));
+        }
+      });
+
+      window.addEventListener("pointermove", (e) => {
+        if (!isOrbiting) return;
+        const dx = e.clientX - dragStart.x;
+        const dy = e.clientY - dragStart.y;
+        dragStart = { x: e.clientX, y: e.clientY };
+        camState.targetYaw -= dx * 0.006;
+        camState.targetPitch = Math.max(0.35, Math.min(1.38, camState.targetPitch + dy * 0.006));
+      });
+
+      window.addEventListener("pointerup", () => { isOrbiting = false; });
+
+      canvas.addEventListener("wheel", (e) => {
+        e.preventDefault();
+        camState.targetDist = Math.max(18, Math.min(56, camState.targetDist + e.deltaY * 0.02));
+      }, { passive: false });
+
+      window.addEventListener("keydown", (e) => {
+        const k = e.key.toLowerCase();
+        if (["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d"].includes(k)) keys[k] = true;
+      });
+      window.addEventListener("keyup", (e) => {
+        keys[e.key.toLowerCase()] = false;
+      });
+
+      // ================================================================
+      // 10. ASOSIY O'YIN SIKLI
+      // ================================================================
+      let lastTime = performance.now();
+      let saveTimer = 0;
+      let leaderRefreshTimer = 0;
+
+      function tick(now) {
+        const dt = Math.min((now - lastTime) / 1000, 0.08);
+        lastTime = now;
+        animTime += dt;
+        collectorPulse = Math.max(0, collectorPulse - dt * 4);
+        manualBakeCooldown = Math.max(0, manualBakeCooldown - dt);
+
+        // Kamera silliq harakati
+        camState.yaw += (camState.targetYaw - camState.yaw) * Math.min(1, dt * 10);
+        camState.pitch += (camState.targetPitch - camState.pitch) * Math.min(1, dt * 10);
+        camState.dist += (camState.targetDist - camState.dist) * Math.min(1, dt * 10);
+
+        const cx = camState.focus.x + Math.sin(camState.yaw) * Math.cos(camState.pitch) * camState.dist;
+        const cy = camState.focus.y + Math.sin(camState.pitch) * camState.dist;
+        const cz = camState.focus.z + Math.cos(camState.yaw) * Math.cos(camState.pitch) * camState.dist;
+        camera.position.set(cx, cy, cz);
+        camera.lookAt(camState.focus);
+
+        // Konveyer tekstura siljishi
+        beltTex.offset.x -= (beltSpeed * SCALE * dt) / 2.5;
+
+        // Oshpaz harakati
+        let mx = 0, my = 0;
+        if (keys["w"] || keys["arrowup"]) my -= 1;
+        if (keys["s"] || keys["arrowdown"]) my += 1;
+        if (keys["a"] || keys["arrowleft"]) mx -= 1;
+        if (keys["d"] || keys["arrowright"]) mx += 1;
+
+        let moving = false;
+        if (mx !== 0 || my !== 0) {
+          const len = Math.hypot(mx, my);
+          const vx = mx / len;
+          const vy = my / len;
+          chef.x += vx * chef.speed * dt;
+          chef.y += vy * chef.speed * dt;
+          chef.targetX = chef.x;
+          chef.targetY = chef.y;
+          chef.angle = Math.atan2(vx, vy);
+          moving = true;
+        } else {
+          const dx = chef.targetX - chef.x;
+          const dy = chef.targetY - chef.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist > 4) {
+            const step = Math.min(dist, chef.speed * dt);
+            chef.x += (dx / dist) * step;
+            chef.y += (dy / dist) * step;
+            chef.angle = Math.atan2(dx, dy);
+            moving = true;
+          }
+        }
+        chef.x = Math.max(92, Math.min(668, chef.x));
+        chef.y = Math.max(245, Math.min(575, chef.y));
+
+        if (moving) {
+          chef.walkPhase += dt * 12;
+          chefGroup.position.y = 0.06 + Math.abs(Math.sin(chef.walkPhase)) * 0.14;
+          chefLegL.rotation.x = Math.sin(chef.walkPhase) * 0.5;
+          chefLegR.rotation.x = -Math.sin(chef.walkPhase) * 0.5;
+        } else {
+          chefGroup.position.y = 0.06;
+          chefLegL.rotation.x *= 0.8;
+          chefLegR.rotation.x *= 0.8;
+        }
+        chefGroup.position.x = to3DX(chef.x);
+        chefGroup.position.z = to3DZ(chef.y);
+        chefGroup.rotation.y = chef.angle;
+
+        // Oshpaz poldagi tugmaga qadam qo'ysa
+        for (const u of UPGRADES) {
+          if (state.upgrades[u.id] || !reqMet(u)) continue;
+          const bx = BTN_COLS[u.slot[0]];
+          const by = BTN_ROWS[u.slot[1]];
+          if (Math.abs(chef.x - bx) < BTN_W * 0.42 && Math.abs(chef.y - by) < BTN_H * 0.46) {
+            const cd = btnCooldown[u.id] || 0;
+            if (animTime > cd && state.money >= u.cost) {
+              btnCooldown[u.id] = animTime + 0.5;
+              buyUpgrade(u.id);
+            }
+          }
+        }
+
+        // Padlarning rangi (yashil/qizil)
+        for (const u of UPGRADES) {
+          const pm = padMeshes[u.id];
+          if (!pm.group.visible) continue;
+          const canBuy = state.money >= u.cost;
+          if (pm.lastCanBuy !== canBuy) {
+            pm.lastCanBuy = canBuy;
+            pm.base.material.color.setHex(canBuy ? 0x2ecc71 : 0xe74c3c);
+            pm.labelPlane.material.map.dispose();
+            pm.labelPlane.material.map = makeTextCanvas(
+              u.short,
+              "$" + formatNum(u.cost),
+              canBuy ? "#25b864" : "#c93b2e",
+              canBuy ? "#b8ffd2" : "#ffaaa2",
+              canBuy ? "#072613" : "#ffffff"
+            );
+            pm.labelPlane.material.needsUpdate = true;
+          }
+          if (canBuy) {
+            pm.group.position.y = 0.08 + Math.sin(animTime * 5 + u.slot[0]) * 0.04;
+          } else {
+            pm.group.position.y = 0.08;
+          }
+        }
+
+        // Pechlar animatsiyasi va pitsa chiqarish
+        for (const ov of ovens) {
+          ov.timer -= dt;
+          if (ov.timer <= 0) {
+            ov.timer = ov.interval;
+            spawnPizza(ov.x, ov.index);
+          }
+          const om = ovenMeshes[ov.index];
+          const prog = Math.max(0.02, 1 - Math.max(0, ov.timer / ov.interval));
+          om.progFill.scale.x = prog;
+          om.progFill.position.x = -(1 - prog) * 1.05;
+        }
+        for (const om of ovenMeshes) {
+          if (!om.group.visible) continue;
+          const flick = 0.75 + Math.sin(animTime * 11 + om.def.x2d) * 0.25;
+          om.fireLight.intensity = 0.7 * flick;
+          om.bounce = Math.max(0, om.bounce - dt * 4);
+          om.group.scale.setScalar(1 + Math.sin(om.bounce * Math.PI) * 0.06);
+        }
+
+        // Pitsalarni surish va sotish
+        let soldAny = false;
+        for (let i = pizzas.length - 1; i >= 0; i--) {
+          const pz = pizzas[i];
+          pz.x += beltSpeed * dt;
+          pz.mesh.position.x = to3DX(pz.x);
+          if (pz.x >= BELT_END_X - 4) {
+            state.money += pz.value;
+            state.totalEarned += pz.value;
+            state.pizzasSold += 1;
+            collectorPulse = 1;
+            spawnPopup(596, BELT_CENTER_Y, "+$" + formatNum(pz.value), "#63ff95", 3.2);
+            spawnBurst(562, BELT_CENTER_Y, 0x63ff95, 7, 1.2);
+            sfxSell();
+            scene.remove(pz.mesh);
+            pizzas.splice(i, 1);
+            soldAny = true;
+          }
+        }
+        collectorGroup.scale.setScalar(1 + collectorPulse * 0.07);
+
+        // Oltin haykal va daraxtlar animatsiyasi
+        if (buildGroups.deco_statue.visible) {
+          trophyPizza.rotation.y = animTime * 1.4;
+        }
+        for (const t of trees) {
+          t.group.rotation.z = Math.sin(animTime * 1.4 + t.phase) * 0.025;
+        }
+
+        // 3D Zarra va popuplar
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.mesh.position.x += p.vx * dt;
+          p.mesh.position.y += p.vy * dt;
+          p.mesh.position.z += p.vz * dt;
+          p.vy -= 9.5 * dt;
+          p.life -= dt;
+          p.mesh.material.opacity = Math.max(0, p.life / p.maxLife);
+          if (p.life <= 0) {
+            scene.remove(p.mesh);
+            p.mesh.material.dispose();
+            particles.splice(i, 1);
+          }
+        }
+        for (let i = popups.length - 1; i >= 0; i--) {
+          const pop = popups[i];
+          pop.sprite.position.y += 1.6 * dt;
+          pop.life -= dt;
+          pop.sprite.material.opacity = Math.max(0, pop.life / pop.maxLife);
+          if (pop.life <= 0) {
+            scene.remove(pop.sprite);
+            pop.tex.dispose();
+            pop.sprite.material.dispose();
+            popups.splice(i, 1);
+          }
+        }
+
+        if (soldAny || uiDirty) {
+          updateHUD();
+          if (activeTab === "upgrades") renderUpgradesPanel();
+          uiDirty = false;
+        }
+
+        leaderRefreshTimer += dt;
+        if (activeTab === "leaders" && leaderRefreshTimer >= 1.0) {
+          leaderRefreshTimer = 0;
+          renderLeadersPanel();
+        }
+
+        saveTimer += dt;
+        if (saveTimer >= 8) {
+          saveTimer = 0;
+          saveState();
+        }
+
+        renderer.render(scene, camera);
+        requestAnimationFrame(tick);
+      }
+
+      window.addEventListener("beforeunload", saveState);
+      updateHUD();
+      renderUpgradesPanel();
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>
