@@ -585,24 +585,70 @@
       }
 
       .stage {
-        height: 54%;
+        height: 56%;
         width: 100%;
       }
 
       .sidebar {
         width: 100%;
-        height: 46%;
+        height: 44%;
         border-left: none;
         border-top: 3px solid var(--border);
       }
 
+      .hud-top {
+        top: 8px;
+        left: 8px;
+        right: 8px;
+        gap: 6px;
+      }
+
       .stats-card {
-        min-width: 165px;
-        padding: 8px 10px;
+        min-width: 0;
+        max-width: 158px;
+        padding: 6px 8px;
+        border-radius: 10px;
+        border-width: 1.5px;
+      }
+
+      .brand {
+        font-size: 11px;
+        gap: 4px;
+      }
+
+      .brand-badge {
+        font-size: 9px;
+        padding: 1px 4px;
       }
 
       .money {
-        font-size: 22px;
+        font-size: 18px;
+      }
+
+      .sub-stats {
+        font-size: 10px;
+        gap: 4px;
+        margin-top: 2px;
+      }
+
+      .mult-pill {
+        font-size: 9.5px;
+        padding: 1px 6px;
+        margin-top: 3px;
+      }
+
+      .top-actions {
+        gap: 5px;
+      }
+
+      .icon-btn {
+        padding: 6px 8px;
+        font-size: 11.5px;
+        border-radius: 9px;
+      }
+
+      .panel-body {
+        padding-bottom: 90px;
       }
 
       .hint-pill {
@@ -685,6 +731,17 @@
       <div class="modal-actions">
         <button class="btn-yes" id="confirmResetBtn" style="background:#e74c3c;color:#fff;">Ha, o'chirish</button>
         <button class="btn-no" id="cancelResetBtn">Yo'q</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- OFFLINE DAROMAD OYNASI -->
+  <div class="modal-backdrop" id="offlineModal">
+    <div class="modal">
+      <h2>💰 Xush kelibsiz!</h2>
+      <p id="offlineModalText">Siz yo'g'ingizda $0 ishlandi!</p>
+      <div class="modal-actions">
+        <button class="btn-yes" id="closeOfflineBtn">Olish!</button>
       </div>
     </div>
   </div>
@@ -781,6 +838,7 @@
         totalEarned: 0,
         pizzasSold: 0,
         muted: false,
+        lastSavedAt: 0,
       };
 
       function loadState() {
@@ -794,6 +852,7 @@
             state.totalEarned = Math.max(0, Number(parsed.totalEarned) || 0);
             state.pizzasSold = Math.max(0, Math.floor(Number(parsed.pizzasSold) || 0));
             state.muted = Boolean(parsed.muted);
+            state.lastSavedAt = Math.max(0, Number(parsed.lastSavedAt) || 0);
             state.upgrades = {};
             if (parsed.upgrades && typeof parsed.upgrades === "object") {
               for (const k of Object.keys(parsed.upgrades)) {
@@ -810,6 +869,7 @@
 
       function saveState() {
         try {
+          state.lastSavedAt = Date.now();
           localStorage.setItem(SAVE_KEY, JSON.stringify(state));
         } catch (err) {
           console.warn("Saqlab bo'lmadi:", err);
@@ -1104,23 +1164,47 @@
       scene.background = new THREE.Color(0x88cef7);
       scene.fog = new THREE.FogExp2(0x9fd8f5, 0.0085);
 
-      const camera = new THREE.PerspectiveCamera(42, 1, 0.5, 220);
+      const camera = new THREE.PerspectiveCamera(42, 1, 0.5, 240);
+      let userMovedCamera = false;
+
+      function getDefaultCamera() {
+        const w = canvas.clientWidth || window.innerWidth;
+        const h = canvas.clientHeight || window.innerHeight;
+        const aspect = w / Math.max(1, h);
+        if (aspect < 1.15) {
+          const dist = Math.min(64, Math.max(41, 40 / Math.max(0.58, aspect)));
+          return { yaw: 0.0, pitch: 0.84, dist, focusZ: -0.8 };
+        }
+        return { yaw: 0.0, pitch: 0.78, dist: 37, focusZ: 0.5 };
+      }
+
+      const initCam = getDefaultCamera();
       const camState = {
-        yaw: 0.0,
-        pitch: 0.78,
-        dist: 37,
-        targetYaw: 0.0,
-        targetPitch: 0.78,
-        targetDist: 37,
-        focus: new THREE.Vector3(0, 0.8, 0.5),
+        yaw: initCam.yaw,
+        pitch: initCam.pitch,
+        dist: initCam.dist,
+        targetYaw: initCam.yaw,
+        targetPitch: initCam.pitch,
+        targetDist: initCam.dist,
+        focus: new THREE.Vector3(0, 0.8, initCam.focusZ),
+        targetFocusZ: initCam.focusZ,
       };
 
-      function resetCamera() {
-        camState.targetYaw = 0.0;
-        camState.targetPitch = 0.78;
-        camState.targetDist = 37;
+      function resetCamera(instant = false) {
+        userMovedCamera = false;
+        const def = getDefaultCamera();
+        camState.targetYaw = def.yaw;
+        camState.targetPitch = def.pitch;
+        camState.targetDist = def.dist;
+        camState.targetFocusZ = def.focusZ;
+        if (instant) {
+          camState.yaw = def.yaw;
+          camState.pitch = def.pitch;
+          camState.dist = def.dist;
+          camState.focus.z = def.focusZ;
+        }
       }
-      camBtn.addEventListener("click", resetCamera);
+      camBtn.addEventListener("click", () => resetCamera(false));
 
       const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -1137,6 +1221,12 @@
         camera.aspect = w / h;
         camera.updateProjectionMatrix();
         renderer.setSize(w, h, false);
+        if (!userMovedCamera) {
+          const def = getDefaultCamera();
+          camState.targetDist = def.dist;
+          camState.targetPitch = def.pitch;
+          camState.targetFocusZ = def.focusZ;
+        }
       }
       window.addEventListener("resize", resizeCanvas);
       resizeCanvas();
@@ -1968,6 +2058,48 @@
       }
       syncWorldToState();
 
+      function applyOfflineEarnings() {
+        if (!state.lastSavedAt) {
+          saveState();
+          return;
+        }
+        const elapsedSec = Math.floor((Date.now() - state.lastSavedAt) / 1000);
+        if (elapsedSec < 5) {
+          saveState();
+          return;
+        }
+        const cappedSec = Math.min(3600, elapsedSec); // Ko'pi bilan 1 soat
+        let pps = 0;
+        for (const ov of ovens) pps += 1 / ov.interval;
+        const offlineEarned = Math.floor(pps * getPizzaValue() * cappedSec * 0.5);
+        if (offlineEarned <= 0) {
+          saveState();
+          return;
+        }
+
+        state.money += offlineEarned;
+        state.totalEarned += offlineEarned;
+        saveState();
+
+        let timeLabel = `${cappedSec} soniya`;
+        if (cappedSec >= 3600) timeLabel = "1 soat (maksimal)";
+        else if (cappedSec >= 60) timeLabel = `${Math.floor(cappedSec / 60)} daqiqa`;
+
+        const offlineModal = document.getElementById("offlineModal");
+        const offlineModalText = document.getElementById("offlineModalText");
+        const closeOfflineBtn = document.getElementById("closeOfflineBtn");
+        if (offlineModal && offlineModalText && closeOfflineBtn) {
+          offlineModalText.innerHTML = `Siz yo'g'ingizda <strong>$${formatNum(offlineEarned)}</strong> ishlandi!<br><small style="color:#b8aba1;">(${timeLabel} • daromadning 50% qismi)</small>`;
+          offlineModal.classList.add("open");
+          closeOfflineBtn.onclick = () => {
+            offlineModal.classList.remove("open");
+            sfxBuy();
+          };
+        }
+        showToast(`💰 Siz yo'g'ingizda $${formatNum(offlineEarned)} ishlandi!`, "gold");
+      }
+      applyOfflineEarnings();
+
       // ================================================================
       // 8. XARID, REBIRTH VA PITSA CHIQARISH
       // ================================================================
@@ -2052,12 +2184,67 @@
       const floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.06);
       let isOrbiting = false;
       let dragStart = { x: 0, y: 0 };
+      const touchState = {
+        active: false,
+        prevMidX: 0,
+        prevMidY: 0,
+        prevDist: 0,
+        suppressTapUntil: 0,
+      };
 
       canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 
+      canvas.addEventListener("touchstart", (e) => {
+        if (e.touches.length === 2) {
+          e.preventDefault();
+          const t0 = e.touches[0];
+          const t1 = e.touches[1];
+          touchState.active = true;
+          touchState.prevMidX = (t0.clientX + t1.clientX) / 2;
+          touchState.prevMidY = (t0.clientY + t1.clientY) / 2;
+          touchState.prevDist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
+          isOrbiting = false;
+          userMovedCamera = true;
+        }
+      }, { passive: false });
+
+      canvas.addEventListener("touchmove", (e) => {
+        if (touchState.active && e.touches.length === 2) {
+          e.preventDefault();
+          const t0 = e.touches[0];
+          const t1 = e.touches[1];
+          const midX = (t0.clientX + t1.clientX) / 2;
+          const midY = (t0.clientY + t1.clientY) / 2;
+          const dist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
+
+          const dx = midX - touchState.prevMidX;
+          const dy = midY - touchState.prevMidY;
+          const dDist = dist - touchState.prevDist;
+
+          camState.targetYaw -= dx * 0.007;
+          camState.targetPitch = Math.max(0.35, Math.min(1.38, camState.targetPitch + dy * 0.007));
+          camState.targetDist = Math.max(18, Math.min(72, camState.targetDist - dDist * 0.09));
+
+          touchState.prevMidX = midX;
+          touchState.prevMidY = midY;
+          touchState.prevDist = dist;
+        }
+      }, { passive: false });
+
+      function endTwoFingerTouch(e) {
+        if (touchState.active && e.touches.length < 2) {
+          touchState.active = false;
+          touchState.suppressTapUntil = performance.now() + 180;
+        }
+      }
+      canvas.addEventListener("touchend", endTwoFingerTouch);
+      canvas.addEventListener("touchcancel", endTwoFingerTouch);
+
       canvas.addEventListener("pointerdown", (e) => {
+        if (touchState.active || performance.now() < touchState.suppressTapUntil) return;
         if (e.button === 2 || e.button === 1 || e.ctrlKey) {
           isOrbiting = true;
+          userMovedCamera = true;
           dragStart = { x: e.clientX, y: e.clientY };
           return;
         }
@@ -2113,7 +2300,8 @@
 
       canvas.addEventListener("wheel", (e) => {
         e.preventDefault();
-        camState.targetDist = Math.max(18, Math.min(56, camState.targetDist + e.deltaY * 0.02));
+        userMovedCamera = true;
+        camState.targetDist = Math.max(18, Math.min(72, camState.targetDist + e.deltaY * 0.02));
       }, { passive: false });
 
       window.addEventListener("keydown", (e) => {
@@ -2142,6 +2330,7 @@
         camState.yaw += (camState.targetYaw - camState.yaw) * Math.min(1, dt * 10);
         camState.pitch += (camState.targetPitch - camState.pitch) * Math.min(1, dt * 10);
         camState.dist += (camState.targetDist - camState.dist) * Math.min(1, dt * 10);
+        camState.focus.z += (camState.targetFocusZ - camState.focus.z) * Math.min(1, dt * 10);
 
         const cx = camState.focus.x + Math.sin(camState.yaw) * Math.cos(camState.pitch) * camState.dist;
         const cy = camState.focus.y + Math.sin(camState.pitch) * camState.dist;
@@ -2338,6 +2527,9 @@
       }
 
       window.addEventListener("beforeunload", saveState);
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) saveState();
+      });
       updateHUD();
       renderUpgradesPanel();
       requestAnimationFrame(tick);
